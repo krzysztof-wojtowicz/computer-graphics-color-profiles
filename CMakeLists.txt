@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.21)
+project(color_profiles VERSION 0.1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets)
+qt_standard_project_setup()
+
+# Compiler warnings shared by all targets
+# MSVC: source files are UTF-8, clang/GCC assume it by default
+function(color_set_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /utf-8 /W4)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra)
+    endif()
+endfunction()
+
+# ---------- color_core: src/color/, pure C++ without Qt (added in stage 1) ----------
+
+# ---------- color_profiles: Qt application ----------
+qt_add_executable(color_profiles
+        src/main.cpp
+)
+target_include_directories(color_profiles PRIVATE src)
+target_link_libraries(color_profiles PRIVATE Qt6::Widgets)
+color_set_warnings(color_profiles)
+
+set_target_properties(color_profiles PROPERTIES
+        WIN32_EXECUTABLE ON
+        MACOSX_BUNDLE ON
+)
+
+# ---------- Unit tests (GoogleTest, fetched at configure time) ----------
+option(COLOR_BUILD_TESTS "Build unit tests" ON)
+if(COLOR_BUILD_TESTS AND EXISTS ${PROJECT_SOURCE_DIR}/tests/CMakeLists.txt)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

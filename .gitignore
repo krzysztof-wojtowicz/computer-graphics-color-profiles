@@ -1,0 +1,19 @@
+# Build directories (CLion: cmake-build-*, command line: build/)
+cmake-build-*/
+build/
+out/
+
+# IDEs and tools
+.idea/
+.vscode/
+.cache/
+*.user
+*.autosave
+compile_commands.json
+
+# macOS
+.DS_Store
+
+# Markdown: only README.md is tracked (CLAUDE.md and notes stay local)
+*.md
+!README.md
