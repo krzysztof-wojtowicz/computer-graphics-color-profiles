@@ -52,6 +52,8 @@ add_library(color_ui STATIC
         src/ui/ConversionController.cpp
         src/ui/ChromaticityDiagram.h
         src/ui/ChromaticityDiagram.cpp
+        src/ui/ColorSpaceMapping.h
+        src/ui/ColorSpaceMapping.cpp
 )
 target_include_directories(color_ui PUBLIC src)
 target_link_libraries(color_ui PUBLIC color_core Qt6::Widgets Qt6::Concurrent)

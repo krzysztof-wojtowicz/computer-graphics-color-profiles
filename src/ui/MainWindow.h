@@ -21,6 +21,12 @@ public:
 
     // Loads an image file (RGB888, EXIF orientation applied). Returns false and shows a message on failure.
     bool loadImage(const QString& path);
+    // Writes the result image to path (format by extension). Tags it with the target profile when embedding
+    // is on; pixel values are never changed. Returns false and shows a message on failure.
+    bool saveResultTo(const QString& path);
+    // "Embed target profile on save" option (on by default).
+    void setEmbedTargetProfile(bool embed);
+    bool embedTargetProfile() const;
     // Image shown in the right view (the converted result to save); null if none yet.
     QImage resultImage() const;
 
@@ -54,6 +60,7 @@ private:
     ConversionController* m_controller = nullptr;
 
     QAction* m_saveAction = nullptr;
+    QAction* m_embedAction = nullptr;
     QAction* m_highlightAction = nullptr;
     QAction* m_approximateAction = nullptr;
     QRadioButton* m_highlightRadio = nullptr;
@@ -62,4 +69,5 @@ private:
     QLabel* m_gamutLabel = nullptr;
 
     QString m_fileName;
+    bool m_sourceFromEmbedded = false;
 };

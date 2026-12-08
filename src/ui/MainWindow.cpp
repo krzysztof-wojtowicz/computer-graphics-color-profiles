@@ -22,6 +22,7 @@
 
 #include "color/Presets.h"
 #include "ui/ChromaticityDiagram.h"
+#include "ui/ColorSpaceMapping.h"
 #include "ui/ConversionController.h"
 #include "ui/ImageView.h"
 #include "ui/ProfileEditor.h"
@@ -142,6 +143,10 @@ void MainWindow::createMenus() {
     m_saveAction = file->addAction(tr("&Save result…"), this, &MainWindow::saveResult);
     m_saveAction->setShortcut(QKeySequence::Save);
     m_saveAction->setObjectName("saveAction");
+    m_embedAction = file->addAction(tr("&Embed target profile on save"));
+    m_embedAction->setCheckable(true);
+    m_embedAction->setChecked(true);
+    m_embedAction->setObjectName("embedProfileAction");
     file->addSeparator();
     QAction* quit = file->addAction(tr("&Quit"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
@@ -159,6 +164,15 @@ void MainWindow::createMenus() {
         group->addAction(a);
     }
     m_highlightAction->setChecked(true);
+    m_highlightAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_1));
+    m_approximateAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_2));
+    QAction* toggle = view->addAction(tr("&Toggle out-of-gamut mode"));
+    toggle->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_G));
+    toggle->setObjectName("toggleModeAction");
+    connect(toggle, &QAction::triggered, this, [this] {
+        setGamutMode(gamutMode() == color::GamutMode::Highlight ? color::GamutMode::Approximate
+                                                                : color::GamutMode::Highlight);
+    });
     connect(m_highlightAction, &QAction::triggered, this, [this] { setGamutMode(color::GamutMode::Highlight); });
     connect(m_approximateAction, &QAction::triggered, this,
             [this] { setGamutMode(color::GamutMode::Approximate); });
@@ -222,6 +236,7 @@ void MainWindow::updateStatus() {
     if (!m_controller->isBusy())
         msg += tr(" — out of gamut: %1")
                    .arg(formatOutOfGamut(m_controller->outOfGamutCount(), m_controller->totalPixels()));
+    if (m_sourceFromEmbedded) msg += tr(" — source from embedded ICC");
     statusBar()->showMessage(msg);
 }
 
@@ -242,7 +257,12 @@ bool MainWindow::loadImage(const QString& path) {
         QMessageBox::warning(this, tr("Open image"), tr("Cannot read %1:\n%2").arg(path, reader.errorString()));
         return false;
     }
+    // The embedded profile only pre-fills the source editor; pixels stay raw and untagged.
+    const auto embedded = profileFromColorSpace(img.colorSpace());
     img = img.convertToFormat(QImage::Format_RGB888);
+    img.setColorSpace(QColorSpace());
+    m_sourceFromEmbedded = embedded.has_value();
+    if (embedded) m_source->setProfile(*embedded);
     m_fileName = QFileInfo(path).fileName();
     m_original->setImage(img);
     m_converted->setImage(QImage());
@@ -260,16 +280,33 @@ void MainWindow::openImage() {
     if (!path.isEmpty()) loadImage(path);
 }
 
+void MainWindow::setEmbedTargetProfile(bool embed) {
+    m_embedAction->setChecked(embed);
+}
+
+bool MainWindow::embedTargetProfile() const {
+    return m_embedAction->isChecked();
+}
+
+bool MainWindow::saveResultTo(const QString& path) {
+    QImage img = resultImage();
+    if (img.isNull()) return false;
+    // setColorSpace only tags the image (no pixel conversion); PNG and JPEG writers store it as ICC.
+    if (embedTargetProfile()) img.setColorSpace(colorSpaceFromProfile(m_target->profile()));
+    QImageWriter writer(path);
+    if (!writer.write(img)) {
+        QMessageBox::warning(this, tr("Save result"), tr("Cannot write %1:\n%2").arg(path, writer.errorString()));
+        return false;
+    }
+    return true;
+}
+
 void MainWindow::saveResult() {
-    const QImage img = resultImage();
-    if (img.isNull()) {
+    if (resultImage().isNull()) {
         QMessageBox::information(this, tr("Save result"), tr("There is no result to save."));
         return;
     }
     const QString path = QFileDialog::getSaveFileName(this, tr("Save result"), QString(),
                                                       tr("PNG (*.png);;JPEG (*.jpg *.jpeg)"));
-    if (path.isEmpty()) return;
-    QImageWriter writer(path);
-    if (!writer.write(img))
-        QMessageBox::warning(this, tr("Save result"), tr("Cannot write %1:\n%2").arg(path, writer.errorString()));
+    if (!path.isEmpty()) saveResultTo(path);
 }
