@@ -27,3 +27,18 @@ color_set_warnings(core_tests)
 set_target_properties(core_tests PROPERTIES AUTOMOC OFF AUTOUIC OFF)
 
 gtest_discover_tests(core_tests DISCOVERY_MODE POST_BUILD)
+
+# ---------- ui_tests: Qt widgets, rendered offscreen ----------
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_executable(ui_tests
+        ui/main.cpp
+        ui/ProfileEditorTest.cpp
+        ui/MainWindowTest.cpp
+)
+target_link_libraries(ui_tests PRIVATE color_ui Qt6::Test GTest::gtest)
+color_set_warnings(ui_tests)
+
+gtest_discover_tests(ui_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)

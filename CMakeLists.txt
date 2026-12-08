@@ -38,11 +38,23 @@ set_target_properties(color_core PROPERTIES AUTOMOC OFF AUTOUIC OFF)
 color_set_warnings(color_core)
 
 # ---------- color_profiles: Qt application ----------
+# UI classes live in a static library so the app and ui_tests share them
+add_library(color_ui STATIC
+        src/ui/MainWindow.h
+        src/ui/MainWindow.cpp
+        src/ui/ProfileEditor.h
+        src/ui/ProfileEditor.cpp
+        src/ui/ImageView.h
+        src/ui/ImageView.cpp
+)
+target_include_directories(color_ui PUBLIC src)
+target_link_libraries(color_ui PUBLIC color_core Qt6::Widgets)
+color_set_warnings(color_ui)
+
 qt_add_executable(color_profiles
         src/main.cpp
 )
-target_include_directories(color_profiles PRIVATE src)
-target_link_libraries(color_profiles PRIVATE color_core Qt6::Widgets)
+target_link_libraries(color_profiles PRIVATE color_ui)
 color_set_warnings(color_profiles)
 
 set_target_properties(color_profiles PROPERTIES
