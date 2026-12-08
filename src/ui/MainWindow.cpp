@@ -24,6 +24,7 @@
 #include "ui/ChromaticityDiagram.h"
 #include "ui/ColorSpaceMapping.h"
 #include "ui/ConversionController.h"
+#include "ui/HelpWindow.h"
 #include "ui/ImageView.h"
 #include "ui/ProfileEditor.h"
 
@@ -173,9 +174,31 @@ void MainWindow::createMenus() {
         setGamutMode(gamutMode() == color::GamutMode::Highlight ? color::GamutMode::Approximate
                                                                 : color::GamutMode::Highlight);
     });
+    QMenu* help = menuBar()->addMenu(tr("&Help"));
+    QAction* helpAction = help->addAction(tr("&Help"), this, &MainWindow::showHelp);
+    helpAction->setShortcut(QKeySequence::HelpContents);
+    helpAction->setObjectName("helpAction");
+    QAction* about = help->addAction(tr("&About"), this, &MainWindow::showAbout);
+    about->setObjectName("aboutAction");
+    about->setMenuRole(QAction::NoRole);
+
     connect(m_highlightAction, &QAction::triggered, this, [this] { setGamutMode(color::GamutMode::Highlight); });
     connect(m_approximateAction, &QAction::triggered, this,
             [this] { setGamutMode(color::GamutMode::Approximate); });
+}
+
+void MainWindow::showHelp() {
+    if (!m_help) m_help = new HelpWindow(this);
+    m_help->show();
+    m_help->raise();
+    m_help->activateWindow();
+}
+
+void MainWindow::showAbout() {
+    QMessageBox::about(this, tr("About Color Profiles"),
+                       tr("<b>Color Profiles</b><br>An image shown as-is and converted between a source and a "
+                          "target RGB color profile, with an out-of-gamut preview and the CIE xy chromaticity "
+                          "diagram.<br>Qt 6, C++20."));
 }
 
 void MainWindow::setGamutMode(color::GamutMode mode) {

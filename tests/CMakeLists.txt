@@ -39,6 +39,7 @@ add_executable(ui_tests
         ui/ChromaticityDiagramTest.cpp
         ui/ColorSpaceMappingTest.cpp
         ui/EmbeddedProfileTest.cpp
+        ui/HelpWindowTest.cpp
 )
 target_link_libraries(ui_tests PRIVATE color_ui Qt6::Test GTest::gtest)
 color_set_warnings(ui_tests)

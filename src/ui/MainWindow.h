@@ -9,6 +9,7 @@
 class ConversionController;
 class ImageView;
 class ProfileEditor;
+class HelpWindow;
 class QAction;
 class QLabel;
 class QPushButton;
@@ -44,6 +45,8 @@ private slots:
     void openImage();
     void saveResult();
     void chooseHighlightColor();
+    void showHelp();
+    void showAbout();
     void onResultReady(const QImage& image, qsizetype outOfGamut, qsizetype total);
 
 private:
@@ -69,5 +72,6 @@ private:
     QLabel* m_gamutLabel = nullptr;
 
     QString m_fileName;
+    HelpWindow* m_help = nullptr;
     bool m_sourceFromEmbedded = false;
 };

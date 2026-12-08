@@ -54,6 +54,13 @@ add_library(color_ui STATIC
         src/ui/ChromaticityDiagram.cpp
         src/ui/ColorSpaceMapping.h
         src/ui/ColorSpaceMapping.cpp
+        src/ui/HelpWindow.h
+        src/ui/HelpWindow.cpp
+)
+qt_add_resources(color_ui help_resources
+        PREFIX /help
+        BASE resources/help
+        FILES resources/help/help_en.md resources/help/help_pl.md
 )
 target_include_directories(color_ui PUBLIC src)
 target_link_libraries(color_ui PUBLIC color_core Qt6::Widgets Qt6::Concurrent)

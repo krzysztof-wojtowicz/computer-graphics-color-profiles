@@ -17,3 +17,4 @@ compile_commands.json
 # Markdown: only README.md is tracked (CLAUDE.md and notes stay local)
 *.md
 !README.md
+!resources/help/*.md
