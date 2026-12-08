@@ -17,14 +17,27 @@ function(color_set_warnings target)
     endif()
 endfunction()
 
-# ---------- color_core: src/color/, pure C++ without Qt (added in stage 1) ----------
+# ---------- color_core: src/color/, pure C++ without Qt ----------
+add_library(color_core STATIC
+        src/color/Vec3.h
+        src/color/Mat3.h
+        src/color/Chromaticity.h
+        src/color/Gamma.h
+        src/color/ColorProfile.h
+        src/color/ColorProfile.cpp
+        src/color/Presets.h
+        src/color/Presets.cpp
+)
+target_include_directories(color_core PUBLIC src)
+set_target_properties(color_core PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+color_set_warnings(color_core)
 
 # ---------- color_profiles: Qt application ----------
 qt_add_executable(color_profiles
         src/main.cpp
 )
 target_include_directories(color_profiles PRIVATE src)
-target_link_libraries(color_profiles PRIVATE Qt6::Widgets)
+target_link_libraries(color_profiles PRIVATE color_core Qt6::Widgets)
 color_set_warnings(color_profiles)
 
 set_target_properties(color_profiles PROPERTIES
