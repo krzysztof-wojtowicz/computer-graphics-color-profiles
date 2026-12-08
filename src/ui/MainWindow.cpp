@@ -21,6 +21,7 @@
 #include <QVBoxLayout>
 
 #include "color/Presets.h"
+#include "ui/ChromaticityDiagram.h"
 #include "ui/ConversionController.h"
 #include "ui/ImageView.h"
 #include "ui/ProfileEditor.h"
@@ -73,11 +74,17 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     grid->addWidget(m_converted, 2, 1);
     grid->setRowStretch(2, 1);
 
-    // Right column: the chromaticity diagram (stage 5) goes above the out-of-gamut panel.
+    // Right column: the chromaticity diagram above the out-of-gamut panel.
     auto* right = new QWidget;
     right->setObjectName("rightColumn");
     auto* rightLayout = new QVBoxLayout(right);
-    rightLayout->addStretch(1);
+    auto* diagram = new ChromaticityDiagram;
+    diagram->setObjectName("chromaticityDiagram");
+    diagram->setSourceProfile(m_source->profile());
+    diagram->setTargetProfile(m_target->profile());
+    connect(m_source, &ProfileEditor::profileChanged, diagram, &ChromaticityDiagram::setSourceProfile);
+    connect(m_target, &ProfileEditor::profileChanged, diagram, &ChromaticityDiagram::setTargetProfile);
+    rightLayout->addWidget(diagram, 1);
     rightLayout->addWidget(createGamutPanel());
 
     auto* splitter = new QSplitter(Qt::Horizontal);
@@ -85,7 +92,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     splitter->addWidget(left);
     splitter->addWidget(right);
     splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 1);
+    splitter->setStretchFactor(1, 2);
     setCentralWidget(splitter);
 
     createMenus();

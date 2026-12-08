@@ -20,6 +20,7 @@ add_executable(core_tests
         color/ColorProfileTest.cpp
         color/PresetsTest.cpp
         color/ConverterTest.cpp
+        color/SpectralLocusTest.cpp
 )
 target_link_libraries(core_tests PRIVATE color_core GTest::gtest_main)
 color_set_warnings(core_tests)
@@ -35,6 +36,7 @@ add_executable(ui_tests
         ui/ProfileEditorTest.cpp
         ui/MainWindowTest.cpp
         ui/ConversionControllerTest.cpp
+        ui/ChromaticityDiagramTest.cpp
 )
 target_link_libraries(ui_tests PRIVATE color_ui Qt6::Test GTest::gtest)
 color_set_warnings(ui_tests)

@@ -32,6 +32,8 @@ add_library(color_core STATIC
         src/color/Converter.cpp
         src/color/Presets.h
         src/color/Presets.cpp
+        src/color/SpectralLocus.h
+        src/color/SpectralLocus.cpp
 )
 target_include_directories(color_core PUBLIC src)
 set_target_properties(color_core PROPERTIES AUTOMOC OFF AUTOUIC OFF)
@@ -48,6 +50,8 @@ add_library(color_ui STATIC
         src/ui/ImageView.cpp
         src/ui/ConversionController.h
         src/ui/ConversionController.cpp
+        src/ui/ChromaticityDiagram.h
+        src/ui/ChromaticityDiagram.cpp
 )
 target_include_directories(color_ui PUBLIC src)
 target_link_libraries(color_ui PUBLIC color_core Qt6::Widgets Qt6::Concurrent)
