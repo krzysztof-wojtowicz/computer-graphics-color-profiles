@@ -19,6 +19,7 @@ add_executable(core_tests
         color/GammaTest.cpp
         color/ColorProfileTest.cpp
         color/PresetsTest.cpp
+        color/ConverterTest.cpp
 )
 target_link_libraries(core_tests PRIVATE color_core GTest::gtest_main)
 color_set_warnings(core_tests)

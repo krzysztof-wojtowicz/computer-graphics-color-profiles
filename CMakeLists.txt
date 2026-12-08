@@ -25,6 +25,11 @@ add_library(color_core STATIC
         src/color/Gamma.h
         src/color/ColorProfile.h
         src/color/ColorProfile.cpp
+        src/color/ChromaticAdaptation.h
+        src/color/GamutCheck.h
+        src/color/ImageBuffer.h
+        src/color/Converter.h
+        src/color/Converter.cpp
         src/color/Presets.h
         src/color/Presets.cpp
 )
