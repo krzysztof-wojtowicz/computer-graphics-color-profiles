@@ -13,8 +13,9 @@ Aplikacja pokazuje, jak te same liczby RGB wyglądają w różnych profilach bar
 
 ## Edytory profili
 
-Każdy edytor ma listę presetów (sRGB, Adobe RGB, Apple RGB, CIE RGB, Wide Gamut, ProPhoto, PAL/SECAM, NTSC),
-pole **Gamma**, punkt bieli (lista iluminantów + x, y) oraz współrzędne x, y primarów Red, Green i Blue.
+Każdy edytor ma listę presetów (sRGB, Adobe RGB, Apple RGB, CIE RGB, Wide Gamut), pole **Gamma**, punkt bieli
+(lista iluminantów: A, B, C, D50, D55, D65, D75, 9300K, E, F2, F7, F11 + x, y) oraz współrzędne x, y primarów
+Red, Green i Blue. Presety, iluminanty i wzory pochodzą z wykładu „Barwa w grafice komputerowej”.
 Zmiana dowolnego pola przełącza preset na *Custom*. Każda zmiana od razu odświeża wykres i przekonwertowany obraz.
 
 ## Potok konwersji

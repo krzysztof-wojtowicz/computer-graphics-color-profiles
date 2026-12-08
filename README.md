@@ -18,8 +18,9 @@ Ready-to-run Windows and macOS packages are attached to every CI run (**Actions 
 
 - **Left view:** the loaded PNG/JPG exactly as stored (raw RGB numbers, no profile).
 - **Right view:** the same pixels interpreted in the **source profile** and converted to the **target profile**
-  (decode gamma, XYZ, Bradford adaptation, target RGB, encode gamma). Pick presets or edit gamma, white point
-  and primaries by hand.
+  (decode gamma, XYZ, Bradford adaptation, target RGB, encode gamma). Pick presets (sRGB, Adobe RGB,
+  Apple RGB, CIE RGB, Wide Gamut) or edit gamma, white point and primaries by hand. Profiles, illuminants and
+  formulas (including the Bradford matrices) follow the course lecture on color.
 - **Out of gamut:** pixels that do not fit the target gamut are painted with a marker color (*Highlight*) or
   replaced by the clipped, approximated color (*Approximate*); the count and percentage are shown.
 - **CIE xy diagram:** the horseshoe with the source and target gamut triangles and white points, live.

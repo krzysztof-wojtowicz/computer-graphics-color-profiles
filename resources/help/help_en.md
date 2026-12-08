@@ -13,9 +13,10 @@ and displayed twice:
 
 ## Profile editors
 
-Each editor has a preset combo box (sRGB, Adobe RGB, Apple RGB, CIE RGB, Wide Gamut, ProPhoto, PAL/SECAM,
-NTSC), a **Gamma** field, a white point (illuminant combo box + x, y) and the x, y chromaticities of the
-Red, Green and Blue primaries. Editing any field switches the preset to *Custom*. Every change immediately
+Each editor has a preset combo box (sRGB, Adobe RGB, Apple RGB, CIE RGB, Wide Gamut), a **Gamma** field,
+a white point (illuminant combo box: A, B, C, D50, D55, D65, D75, 9300K, E, F2, F7, F11 + x, y) and the x, y
+chromaticities of the Red, Green and Blue primaries. The presets, illuminants and formulas follow the course
+lecture "Barwa w grafice komputerowej". Editing any field switches the preset to *Custom*. Every change immediately
 updates the diagram and the converted image.
 
 ## Conversion pipeline
