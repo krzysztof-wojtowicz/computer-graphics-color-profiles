@@ -1,11 +1,18 @@
 #pragma once
 
+#include <QColor>
 #include <QImage>
 #include <QMainWindow>
 
+#include "color/Converter.h"
+
+class ConversionController;
 class ImageView;
 class ProfileEditor;
 class QAction;
+class QLabel;
+class QPushButton;
+class QRadioButton;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -14,20 +21,45 @@ public:
 
     // Loads an image file (RGB888, EXIF orientation applied). Returns false and shows a message on failure.
     bool loadImage(const QString& path);
-    // Image shown in the right view (the result to save); null if none.
+    // Image shown in the right view (the converted result to save); null if none yet.
     QImage resultImage() const;
+
+    // Out-of-gamut preview mode; keeps the radio buttons and the View menu in sync.
+    void setGamutMode(color::GamutMode mode);
+    color::GamutMode gamutMode() const;
+    void setHighlightColor(const QColor& color);
+
+    ConversionController* conversionController() const { return m_controller; }
+
+    // "12 345 px (4.2 %)"
+    static QString formatOutOfGamut(qsizetype count, qsizetype total);
 
 private slots:
     void openImage();
     void saveResult();
+    void chooseHighlightColor();
+    void onResultReady(const QImage& image, qsizetype outOfGamut, qsizetype total);
 
 private:
     void createMenus();
+    QWidget* createGamutPanel();
     void updateActions();
+    void updateStatus();
+    void updateColorButton();
 
     ProfileEditor* m_source = nullptr;
     ProfileEditor* m_target = nullptr;
     ImageView* m_original = nullptr;
     ImageView* m_converted = nullptr;
+    ConversionController* m_controller = nullptr;
+
     QAction* m_saveAction = nullptr;
+    QAction* m_highlightAction = nullptr;
+    QAction* m_approximateAction = nullptr;
+    QRadioButton* m_highlightRadio = nullptr;
+    QRadioButton* m_approximateRadio = nullptr;
+    QPushButton* m_colorButton = nullptr;
+    QLabel* m_gamutLabel = nullptr;
+
+    QString m_fileName;
 };

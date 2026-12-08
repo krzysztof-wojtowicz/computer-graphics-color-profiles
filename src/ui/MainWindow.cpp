@@ -1,23 +1,35 @@
 #include "ui/MainWindow.h"
 
 #include <QAction>
+#include <QActionGroup>
+#include <QColorDialog>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
+#include <QGroupBox>
 #include <QImageReader>
 #include <QImageWriter>
 #include <QLabel>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPixmap>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QVBoxLayout>
 
 #include "color/Presets.h"
+#include "ui/ConversionController.h"
 #include "ui/ImageView.h"
 #include "ui/ProfileEditor.h"
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle(tr("Color Profiles"));
+
+    m_controller = new ConversionController(this);
+    m_controller->setObjectName("conversionController");
 
     m_source = new ProfileEditor(tr("Source profile"));
     m_source->setObjectName("sourceEditor");
@@ -25,6 +37,25 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     m_target->setObjectName("targetEditor");
     m_source->setProfile(*color::findPreset("sRGB"));
     m_target->setProfile(*color::findPreset("Wide Gamut"));
+    m_controller->setSourceProfile(m_source->profile());
+    m_controller->setTargetProfile(m_target->profile());
+    // Each change restarts the conversion: Save result stays disabled until the new result arrives.
+    connect(m_source, &ProfileEditor::profileChanged, this, [this](const color::ColorProfile& p) {
+        m_controller->setSourceProfile(p);
+        updateActions();
+    });
+    connect(m_target, &ProfileEditor::profileChanged, this, [this](const color::ColorProfile& p) {
+        m_controller->setTargetProfile(p);
+        updateActions();
+    });
+    connect(m_controller, &ConversionController::resultReady, this, &MainWindow::onResultReady);
+    connect(m_controller, &ConversionController::resultCleared, this, [this] {
+        m_converted->setImage(QImage());
+        m_converted->setPlaceholder(tr("Conversion failed"));
+        m_gamutLabel->setText(tr("—"));
+        updateStatus();
+        updateActions();
+    });
 
     m_original = new ImageView;
     m_original->setObjectName("originalView");
@@ -42,16 +73,58 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     grid->addWidget(m_converted, 2, 1);
     grid->setRowStretch(2, 1);
 
-    // The chromaticity diagram / out-of-gamut panel (stages 4-5) will be added as the right column.
+    // Right column: the chromaticity diagram (stage 5) goes above the out-of-gamut panel.
+    auto* right = new QWidget;
+    right->setObjectName("rightColumn");
+    auto* rightLayout = new QVBoxLayout(right);
+    rightLayout->addStretch(1);
+    rightLayout->addWidget(createGamutPanel());
+
     auto* splitter = new QSplitter(Qt::Horizontal);
     splitter->setObjectName("mainSplitter");
     splitter->addWidget(left);
+    splitter->addWidget(right);
+    splitter->setStretchFactor(0, 3);
+    splitter->setStretchFactor(1, 1);
     setCentralWidget(splitter);
 
     createMenus();
     statusBar()->showMessage(tr("No image loaded"));
     updateActions();
-    resize(1000, 700);
+    resize(1100, 700);
+}
+
+QWidget* MainWindow::createGamutPanel() {
+    auto* box = new QGroupBox(tr("Out of gamut"));
+    box->setObjectName("gamutPanel");
+    auto* layout = new QGridLayout(box);
+
+    m_highlightRadio = new QRadioButton(tr("Highlight"));
+    m_highlightRadio->setObjectName("highlightRadio");
+    m_highlightRadio->setChecked(true);
+    m_approximateRadio = new QRadioButton(tr("Approximate"));
+    m_approximateRadio->setObjectName("approximateRadio");
+    m_colorButton = new QPushButton;
+    m_colorButton->setObjectName("highlightColorButton");
+    m_colorButton->setToolTip(tr("Highlight color"));
+    m_gamutLabel = new QLabel(tr("—"));
+    m_gamutLabel->setObjectName("outOfGamutLabel");
+
+    layout->addWidget(m_highlightRadio, 0, 0);
+    layout->addWidget(m_colorButton, 0, 1);
+    layout->addWidget(m_approximateRadio, 1, 0, 1, 2);
+    layout->addWidget(m_gamutLabel, 2, 0, 1, 2);
+    layout->setColumnStretch(2, 1);
+
+    connect(m_highlightRadio, &QRadioButton::toggled, this, [this](bool on) {
+        if (on) setGamutMode(color::GamutMode::Highlight);
+    });
+    connect(m_approximateRadio, &QRadioButton::toggled, this, [this](bool on) {
+        if (on) setGamutMode(color::GamutMode::Approximate);
+    });
+    connect(m_colorButton, &QPushButton::clicked, this, &MainWindow::chooseHighlightColor);
+    updateColorButton();
+    return box;
 }
 
 void MainWindow::createMenus() {
@@ -65,10 +138,89 @@ void MainWindow::createMenus() {
     file->addSeparator();
     QAction* quit = file->addAction(tr("&Quit"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
+
+    QMenu* view = menuBar()->addMenu(tr("&View"));
+    QMenu* gamut = view->addMenu(tr("Out of &gamut"));
+    auto* group = new QActionGroup(this);
+    group->setExclusive(true);
+    m_highlightAction = gamut->addAction(tr("&Highlight"));
+    m_highlightAction->setObjectName("highlightAction");
+    m_approximateAction = gamut->addAction(tr("&Approximate"));
+    m_approximateAction->setObjectName("approximateAction");
+    for (QAction* a : {m_highlightAction, m_approximateAction}) {
+        a->setCheckable(true);
+        group->addAction(a);
+    }
+    m_highlightAction->setChecked(true);
+    connect(m_highlightAction, &QAction::triggered, this, [this] { setGamutMode(color::GamutMode::Highlight); });
+    connect(m_approximateAction, &QAction::triggered, this,
+            [this] { setGamutMode(color::GamutMode::Approximate); });
+}
+
+void MainWindow::setGamutMode(color::GamutMode mode) {
+    const bool highlight = mode == color::GamutMode::Highlight;
+    {
+        const QSignalBlocker b1(m_highlightRadio), b2(m_approximateRadio);
+        (highlight ? m_highlightRadio : m_approximateRadio)->setChecked(true);
+        (highlight ? m_highlightAction : m_approximateAction)->setChecked(true);
+    }
+    m_controller->setMode(mode);
+    updateActions();
+}
+
+color::GamutMode MainWindow::gamutMode() const {
+    return m_controller->mode();
+}
+
+void MainWindow::setHighlightColor(const QColor& color) {
+    m_controller->setHighlightColor(color);
+    updateColorButton();
+    updateActions();
+}
+
+void MainWindow::chooseHighlightColor() {
+    const QColor c = QColorDialog::getColor(m_controller->highlightColor(), this, tr("Highlight color"));
+    if (c.isValid()) setHighlightColor(c);
+}
+
+void MainWindow::updateColorButton() {
+    QPixmap swatch(16, 16);
+    swatch.fill(m_controller->highlightColor());
+    m_colorButton->setIcon(QIcon(swatch));
+}
+
+QString MainWindow::formatOutOfGamut(qsizetype count, qsizetype total) {
+    // Digits grouped by spaces regardless of the locale, e.g. "12 345".
+    QString digits = QString::number(count);
+    for (qsizetype i = digits.size() - 3; i > 0; i -= 3) digits.insert(i, QLatin1Char(' '));
+    const double percent = total > 0 ? 100.0 * static_cast<double>(count) / static_cast<double>(total) : 0.0;
+    return tr("%1 px (%2 %)").arg(digits, QString::number(percent, 'f', 1));
+}
+
+void MainWindow::onResultReady(const QImage& image, qsizetype outOfGamut, qsizetype total) {
+    m_converted->setImage(image);
+    m_gamutLabel->setText(formatOutOfGamut(outOfGamut, total));
+    updateStatus();
+    updateActions();
+}
+
+void MainWindow::updateStatus() {
+    const QImage& img = m_original->image();
+    if (img.isNull()) {
+        statusBar()->showMessage(tr("No image loaded"));
+        return;
+    }
+    QString msg = tr("%1 — %2 x %3 px")
+                      .arg(m_fileName, QString::number(img.width()), QString::number(img.height()));
+    if (!m_controller->isBusy())
+        msg += tr(" — out of gamut: %1")
+                   .arg(formatOutOfGamut(m_controller->outOfGamutCount(), m_controller->totalPixels()));
+    statusBar()->showMessage(msg);
 }
 
 void MainWindow::updateActions() {
-    m_saveAction->setEnabled(!resultImage().isNull());
+    m_saveAction->setEnabled(!resultImage().isNull() && !m_controller->isBusy());
+    m_colorButton->setEnabled(m_controller->mode() == color::GamutMode::Highlight);
 }
 
 QImage MainWindow::resultImage() const {
@@ -84,11 +236,13 @@ bool MainWindow::loadImage(const QString& path) {
         return false;
     }
     img = img.convertToFormat(QImage::Format_RGB888);
+    m_fileName = QFileInfo(path).fileName();
     m_original->setImage(img);
-    // Placeholder until stage 4: the right view shows the unconverted image.
-    m_converted->setImage(img);
-    statusBar()->showMessage(
-        tr("%1 — %2 x %3 px").arg(QFileInfo(path).fileName()).arg(img.width()).arg(img.height()));
+    m_converted->setImage(QImage());
+    m_converted->setPlaceholder(tr("Converting…"));
+    m_gamutLabel->setText(tr("—"));
+    m_controller->setImage(img);
+    updateStatus();
     updateActions();
     return true;
 }
