@@ -57,7 +57,7 @@ TEST(ProfileEditorTest, SelectingIlluminantSetsWhiteAndEmitsOnce) {
     QSignalSpy spy(&e, &ProfileEditor::profileChanged);
     illum(e)->setCurrentText("D50");
     EXPECT_EQ(spy.count(), 1);
-    EXPECT_NEAR(spin(e, "whiteX")->value(), 0.3457, 1e-9);
+    EXPECT_NEAR(spin(e, "whiteX")->value(), 0.34567, 1e-9);
     EXPECT_EQ(illum(e)->currentText(), "D50");
 }
 

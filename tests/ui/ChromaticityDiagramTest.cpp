@@ -23,7 +23,7 @@ bool hasManyColors(const QImage& img) {
 TEST(ChromaticityDiagramTest, RendersOffscreen) {
     ChromaticityDiagram d;
     d.setSourceProfile(*color::findPreset("sRGB"));
-    d.setTargetProfile(*color::findPreset("ProPhoto"));
+    d.setTargetProfile(*color::findPreset("Wide Gamut"));
     d.resize(400, 440);
     const QPixmap pm = d.grab();
     ASSERT_FALSE(pm.isNull());

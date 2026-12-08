@@ -25,19 +25,23 @@ color::ColorProfile makeProfile(const char* name, color::Chromaticity white, col
 }
 
 // Geometry (white + primaries) of the primaries known to QColorSpace; gamma is filled in separately.
+// White points come from the lecture's illuminant table; Qt's 4-digit values are within kTolerance.
 std::optional<color::ColorProfile> namedPrimaries(Primaries primaries) {
+    const color::Chromaticity d50 = color::findIlluminant("D50")->xy;
+    const color::Chromaticity d65 = color::findIlluminant("D65")->xy;
     switch (primaries) {
         case Primaries::SRgb:
             return color::findPreset("sRGB");
         case Primaries::AdobeRgb:
             return color::findPreset("Adobe RGB (1998)");
         case Primaries::ProPhotoRgb:
-            return color::findPreset("ProPhoto");
+            // Not a lecture preset, so it stays an embedded-only profile.
+            return makeProfile("Embedded: ProPhoto", d50, {0.7347, 0.2653}, {0.1596, 0.8404}, {0.0366, 0.0001});
         case Primaries::DciP3D65:
-            return makeProfile("Embedded: DCI-P3", {0.3127, 0.3290}, {0.680, 0.320}, {0.265, 0.690},
+            return makeProfile("Embedded: DCI-P3", d65, {0.680, 0.320}, {0.265, 0.690},
                                {0.150, 0.060});
         case Primaries::Bt2020:
-            return makeProfile("Embedded: BT.2020", {0.3127, 0.3290}, {0.708, 0.292}, {0.170, 0.797},
+            return makeProfile("Embedded: BT.2020", d65, {0.708, 0.292}, {0.170, 0.797},
                                {0.131, 0.046});
         case Primaries::Custom:
             break;

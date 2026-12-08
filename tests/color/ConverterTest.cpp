@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <random>
+#include <string>
 
 #include "color/ChromaticAdaptation.h"
 #include "color/Converter.h"
@@ -58,7 +59,7 @@ TEST(ConverterTest, GamutCheckAndClip) {
 }
 
 TEST(ConverterTest, BradfordIdentityForEqualWhites) {
-    const Mat3 m = bradfordAdaptation({0.3127, 0.3290}, {0.3127, 0.3290});
+    const Mat3 m = bradfordAdaptation({0.31273, 0.32902}, {0.31273, 0.32902});
     for (int i = 0; i < 3; ++i)
         for (int j = 0; j < 3; ++j) EXPECT_DOUBLE_EQ(m.m[i][j], i == j ? 1.0 : 0.0);
 }
@@ -68,9 +69,39 @@ TEST(ConverterTest, BradfordMapsD65WhiteToD50White) {
     const Chromaticity d50 = findIlluminant("D50")->xy;
     const Vec3 out = bradfordAdaptation(d65, d50) * toXyz(d65);
     const Vec3 expected = toXyz(d50);
-    EXPECT_NEAR(out.x, expected.x, 1e-9);
-    EXPECT_NEAR(out.y, expected.y, 1e-9);
-    EXPECT_NEAR(out.z, expected.z, 1e-9);
+    // The lecture's M_A^-1 is printed with 4 decimals, so the mapping is exact only to ~1e-4.
+    EXPECT_NEAR(out.x, expected.x, 5e-4);
+    EXPECT_NEAR(out.y, expected.y, 5e-4);
+    EXPECT_NEAR(out.z, expected.z, 5e-4);
+}
+
+// Lecture slide 44: precomputed Bradford matrices between illuminants.
+TEST(ConverterTest, BradfordMatchesLectureTables) {
+    struct Case {
+        const char* src;
+        const char* dst;
+        double m[3][3];
+    };
+    const Case cases[] = {
+        {"A", "C", {{0.8530, -0.1130, 0.4404}, {-0.1239, 1.0854, 0.1426}, {0.0912, -0.1554, 3.4776}}},
+        {"C", "A", {{1.2040, 0.1030, -0.1567}, {0.1407, 0.9280, -0.0559}, {-0.0253, 0.0388, 0.2892}}},
+        {"C", "D50", {{1.0377, 0.0154, -0.0583}, {0.0171, 1.0057, -0.0189}, {-0.0120, 0.0204, 0.6906}}},
+        {"D50", "C", {{0.9649, -0.0164, 0.0810}, {-0.0161, 0.9941, 0.0258}, {0.0173, -0.0297, 1.4486}}},
+        {"D50", "D65", {{0.9556, -0.0230, 0.0632}, {-0.0283, 1.0099, 0.0210}, {0.0123, -0.0205, 1.3299}}},
+        {"D65", "D50", {{1.0478, 0.0229, -0.0501}, {0.0295, 0.9905, -0.0171}, {-0.0092, 0.0150, 0.7521}}},
+        {"A", "D50", {{0.8779, -0.0915, 0.2566}, {-0.1117, 1.0925, 0.0852}, {0.0502, -0.0838, 2.3994}}},
+        {"D50", "A", {{1.1574, 0.0872, -0.1269}, {0.1199, 0.9219, -0.0456}, {-0.0200, 0.0304, 0.4178}}},
+        {"A", "D65", {{0.8447, -0.1179, 0.3948}, {-0.1366, 1.1042, 0.1292}, {0.0799, -0.1349, 3.1924}}},
+        {"D65", "A", {{1.2165, 0.1110, -0.1549}, {0.1533, 0.9152, -0.0560}, {-0.0239, 0.0359, 0.3148}}},
+        {"C", "D65", {{0.9904, -0.0072, -0.0116}, {-0.0124, 1.0156, -0.0029}, {-0.0036, 0.0068, 0.9182}}},
+        {"D65", "C", {{1.0098, 0.0070, 0.0128}, {0.0123, 0.9847, 0.0033}, {0.0038, -0.0072, 1.0892}}},
+    };
+    for (const auto& c : cases) {
+        SCOPED_TRACE(std::string(c.src) + " -> " + c.dst);
+        const Mat3 m = bradfordAdaptation(findIlluminant(c.src)->xy, findIlluminant(c.dst)->xy);
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) EXPECT_NEAR(m.m[i][j], c.m[i][j], 5e-4);
+    }
 }
 
 TEST(ConverterTest, IdenticalProfilesGiveExactIdentity) {
@@ -147,7 +178,7 @@ TEST(ConverterTest, HighlightModePaintsExactlyMaskedPixels) {
 }
 
 TEST(ConverterTest, CountMatchesMask) {
-    const auto res = Converter(preset("ProPhoto"), preset("sRGB")).convert(randomImage(40, 30, 3));
+    const auto res = Converter(preset("Wide Gamut"), preset("sRGB")).convert(randomImage(40, 30, 3));
     std::size_t n = 0;
     for (auto v : res.outOfGamut) n += v;
     EXPECT_EQ(res.outOfGamutCount, n);

@@ -11,7 +11,7 @@
 
 namespace {
 
-constexpr double kXyTol = 5.1e-5;  // spin boxes have 4 decimals
+constexpr double kXyTol = 5.1e-6;  // spin boxes have 5 decimals (lecture illuminant table)
 constexpr double kGammaTol = 5.1e-4;
 
 bool sameXy(const color::Chromaticity& a, const color::Chromaticity& b) {
@@ -21,7 +21,7 @@ bool sameXy(const color::Chromaticity& a, const color::Chromaticity& b) {
 QDoubleSpinBox* makeXySpin(const QString& name) {
     auto* s = new QDoubleSpinBox;
     s->setObjectName(name);
-    s->setDecimals(4);
+    s->setDecimals(5);
     s->setRange(0.0001, 1.0);
     s->setSingleStep(0.001);
     return s;

@@ -35,12 +35,11 @@ void expectRoundTrip(const std::string& presetName) {
 
 TEST(ColorSpaceMappingTest, RoundTripSRgb) { expectRoundTrip("sRGB"); }
 TEST(ColorSpaceMappingTest, RoundTripAdobeRgb) { expectRoundTrip("Adobe RGB (1998)"); }
-TEST(ColorSpaceMappingTest, RoundTripProPhoto) { expectRoundTrip("ProPhoto"); }
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 TEST(ColorSpaceMappingTest, RoundTripCustomProfiles) {
     expectRoundTrip("Wide Gamut");
-    expectRoundTrip("NTSC (1953)");
+    expectRoundTrip("CIE RGB");
     expectRoundTrip("Apple RGB");
 }
 #endif
@@ -55,6 +54,15 @@ TEST(ColorSpaceMappingTest, NamedColorSpaces) {
     EXPECT_NEAR(p3->red.x, 0.680, 1e-3);
     EXPECT_NEAR(p3->green.y, 0.690, 1e-3);
     EXPECT_NEAR(p3->white.x, 0.3127, 1e-3);
+
+    const auto proPhoto = profileFromColorSpace(QColorSpace(QColorSpace::ProPhotoRgb));
+    ASSERT_TRUE(proPhoto.has_value());
+    EXPECT_EQ(proPhoto->name, "Embedded: ProPhoto");
+    EXPECT_NEAR(proPhoto->green.x, 0.1596, 1e-4);
+    EXPECT_NEAR(proPhoto->white.x, 0.34567, 1e-4);
+    EXPECT_NEAR(proPhoto->gamma, 1.8, 1e-9);
+    const QColorSpace back = colorSpaceFromProfile(*proPhoto);
+    EXPECT_EQ(back.primaries(), QColorSpace::Primaries::ProPhotoRgb);
 
     const auto linear = profileFromColorSpace(QColorSpace(QColorSpace::SRgbLinear));
     ASSERT_TRUE(linear.has_value());

@@ -65,7 +65,7 @@ TEST(ConversionControllerTest, StaleRequestsAreDropped) {
     const QImage img = makeTestImage(400, 300);
     c.setImage(img);
     for (const auto& p : color::presetProfiles()) c.setTargetProfile(p);
-    c.setSourceProfile(*color::findPreset("ProPhoto"));
+    c.setSourceProfile(*color::findPreset("Wide Gamut"));
     const auto lastTarget = *color::findPreset("Apple RGB");
     c.setTargetProfile(lastTarget);
 
@@ -74,7 +74,7 @@ TEST(ConversionControllerTest, StaleRequestsAreDropped) {
     QTest::qWait(200);
     ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(c.result(),
-              expectedImage(img, *color::findPreset("ProPhoto"), lastTarget, color::GamutMode::Highlight));
+              expectedImage(img, *color::findPreset("Wide Gamut"), lastTarget, color::GamutMode::Highlight));
 }
 
 TEST(ConversionControllerTest, ModeAndHighlightColorRestartConversion) {
