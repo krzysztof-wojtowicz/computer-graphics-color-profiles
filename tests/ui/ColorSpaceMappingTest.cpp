@@ -36,7 +36,7 @@ void expectRoundTrip(const std::string& presetName) {
 TEST(ColorSpaceMappingTest, RoundTripSRgb) { expectRoundTrip("sRGB"); }
 TEST(ColorSpaceMappingTest, RoundTripAdobeRgb) { expectRoundTrip("Adobe RGB (1998)"); }
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
 TEST(ColorSpaceMappingTest, RoundTripCustomProfiles) {
     expectRoundTrip("Wide Gamut");
     expectRoundTrip("CIE RGB");
@@ -71,5 +71,7 @@ TEST(ColorSpaceMappingTest, NamedColorSpaces) {
 
 TEST(ColorSpaceMappingTest, InvalidOrUnmappableGivesNothing) {
     EXPECT_FALSE(profileFromColorSpace(QColorSpace()).has_value());
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)  // QColorSpace::Bt2100Pq was added in Qt 6.8
     EXPECT_FALSE(profileFromColorSpace(QColorSpace(QColorSpace::Bt2100Pq)).has_value());
+#endif
 }

@@ -40,9 +40,11 @@ std::optional<color::ColorProfile> namedPrimaries(Primaries primaries) {
         case Primaries::DciP3D65:
             return makeProfile("Embedded: DCI-P3", d65, {0.680, 0.320}, {0.265, 0.690},
                                {0.150, 0.060});
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)  // Primaries::Bt2020 was added in Qt 6.8
         case Primaries::Bt2020:
             return makeProfile("Embedded: BT.2020", d65, {0.708, 0.292}, {0.170, 0.797},
                                {0.131, 0.046});
+#endif
         case Primaries::Custom:
             break;
     }
@@ -57,9 +59,11 @@ bool sameGeometry(const color::ColorProfile& a, const color::ColorProfile& b) {
     return near(a.white, b.white) && near(a.red, b.red) && near(a.green, b.green) && near(a.blue, b.blue);
 }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
 color::Chromaticity toChromaticity(const QPointF& p) {
     return {p.x(), p.y()};
 }
+#endif
 
 std::optional<double> gammaOf(const QColorSpace& cs) {
     switch (cs.transferFunction()) {
@@ -84,12 +88,15 @@ std::optional<double> gammaOf(const QColorSpace& cs) {
 }  // namespace
 
 std::optional<color::ColorProfile> profileFromColorSpace(const QColorSpace& cs) {
-    if (!cs.isValid() || cs.colorModel() != QColorSpace::ColorModel::Rgb) return std::nullopt;
+    if (!cs.isValid()) return std::nullopt;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)  // before 6.8 every valid QColorSpace is RGB
+    if (cs.colorModel() != QColorSpace::ColorModel::Rgb) return std::nullopt;
+#endif
     const auto gamma = gammaOf(cs);
     if (!gamma || *gamma <= 0.0) return std::nullopt;
 
     std::optional<color::ColorProfile> profile = namedPrimaries(cs.primaries());
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)  // primaryPoints() and whitePoint() were added in Qt 6.9
     if (!profile) {
         // Qt 6.10 returns primaryPoints() as {red, green, blue, white} although the fields are named
         // white/red/green/blue, so take the white point from whitePoint() and detect the rotated order.
